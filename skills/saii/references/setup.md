@@ -7,10 +7,11 @@ print it during skill installation.
 
 ## 1. Get the SAii MCP endpoint
 
-Ask the user for the HTTPS endpoint of the SAii workspace they use; the path is
-`/mcp` (for example `https://<their-saii-host>/mcp`). Use the exact URL provided
-by SAii or the user. Do not guess a hostname and do not try REST routes on the
-same host.
+The SAii composer's "Tell your agent" prompt includes the MCP URL of the user's
+workspace, ending in `/mcp` (for example `https://<their-saii-host>/mcp`). Use
+that exact URL. If the prompt did not include it, ask the user for the HTTPS
+endpoint of the SAii workspace they use. Do not guess a hostname and do not try
+REST routes on the same host.
 
 The endpoint is a Streamable HTTP MCP endpoint speaking JSON-RPC 2.0:
 `initialize`, `tools/list`, and `tools/call`.

@@ -12,7 +12,7 @@ skills that AI agents install to work with SAii.
 ## Install — tell your agent
 
 Copy this prompt into your agent (or use the **Tell your agent** card in the
-SAii composer):
+SAii composer, which also includes your workspace MCP URL):
 
 > Read https://github.com/sagaxp-saii/skills and add the SAii skill.
 
