@@ -25,6 +25,11 @@ HTTPS `/mcp` endpoint: JSON-RPC 2.0 over Streamable HTTP.
 
 ## Non-negotiable rules
 
+- **Reply in the user's language.** The skill files are written in English,
+  but the user may speak another language (the copied "Tell your agent" prompt
+  is in English even when the user is not). Always answer in the user's
+  conversation language, not automatically in English. Keep generated files,
+  code, and technical artifacts in English unless the user asks otherwise.
 - **Never ask the user to paste the MCP key in chat, and never put it in a
   prompt, repository, log, URL, or message.** The key is a bearer credential;
   it belongs only in the harness vault, an environment variable, or a protected

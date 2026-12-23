@@ -24,6 +24,12 @@ reads this README and follows the instructions for agents below.
 When the user asks you to install the SAii skill from this repository, follow
 these steps yourself. Do not ask the user to run them.
 
+**Reply in the user's language.** The install prompt and this repository are
+written in English, but the user may be speaking another language in the
+session (French, Spanish, etc.). Read the user's messages and reply in their
+conversation language; do not switch to English by default. Files you write
+(the skill copy) stay in English.
+
 1. **Find your skills directory.** Most harnesses use the shared convention
    `~/.agents/skills/<name>/SKILL.md` (OpenCode, Codex, Gemini CLI, and others).
    If your harness has its own skills directory (for example Claude Code reads

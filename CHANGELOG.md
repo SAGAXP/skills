@@ -15,6 +15,8 @@ follow the repository git tags.
 - Image authoring rule: prefer `ImagePlaceholder` frames over bare `Img`
   elements and resize images through the frame or uniform scales instead of
   rewriting `width`/`height`.
+- Language rule: after a copied "Tell your agent" install prompt, agents reply
+  in the user's conversation language while skill files stay in English.
 
 ### Changed
 
