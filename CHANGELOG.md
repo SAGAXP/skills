@@ -22,6 +22,9 @@ follow the repository git tags.
   fidelity, reusing an existing theme or template, product data in data
   sources, relative `/uploads/...` asset URLs and natural dimensions, and a
   local HTML preview workflow when no renderer is available.
+- Reused-shape fidelity: scale decorative `Path` shapes uniformly on both axes,
+  wrap copy instead of stretching panels, and verify text ink keeps clear of
+  curved panel edges in the rasterized preview.
 - Connection troubleshooting: use the exact `/mcp` URL with no query string
   (OpenCode remote MCP example with `codemode: false`), and never print
   resolved harness configuration or debug dumps that can expose the key.

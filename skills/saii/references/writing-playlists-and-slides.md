@@ -350,6 +350,15 @@ screenshot it with headless Chrome or Edge:
 4. For tight headlines, measure candidate strings with canvas
    `measureText()` after `document.fonts.load()` and pick font sizes whose
    width plus padding fits the textbox.
+5. Check copy against curved panels, not only against textbox bounds. When text
+   sits beside an organic `Path` or any clipped shape, measure the panel's
+   filled boundary row by row across the text's actual ink extents in the
+   rendered preview and keep a comfortable clearance (at least 16 px on a
+   794 px-wide canvas, or the same proportion at other sizes). A textbox
+   rectangle and `measureText()` advance width can look safe while final glyphs
+   overhang into the photo because of side bearings, accent overhang, or engine
+   font-width differences. Adjust the font size or wrapping, or scale the panel
+   uniformly, before writing the slide.
 
 The local preview is an approximation: SAii's engine may wrap or space text
 slightly differently. Keep textboxes a little wider than the measured text and
@@ -420,6 +429,13 @@ the account instead of inventing a layout:
 4. Rebuild only what changes (title, product, price, description) and keep the
    theme's colors, fonts, logo placement and rounded-card language. Tag the new
    playlist consistently so it can be found again.
+5. Keep reused decorative `Path` shapes at uniform scale: set
+   `scaleX === scaleY` (or copy the source element's original uniform scale)
+   rather than stretching a blob or rounded price card along one axis. A
+   stretched signature shape changes the theme's silhouette and its curved edge
+   can drift into nearby copy. When a panel must hold more copy, scale the whole
+   shape uniformly and wrap the text (for example split a product name over two
+   lines) instead of widening the panel alone.
 
 Data-source dates describe when the source was prepared, not today. If a
 campaign date in a data source or reference slide is already in the past, do
