@@ -521,14 +521,34 @@ the outer frame's centre rather than at its top-left corner:
    wrap `TextboxPlaceholder` text at the outer width with `line-height =
    fontSize × 1.13` px inside a flex frame aligned by `verticalAlign`; render
    `ImagePlaceholder` with `object-fit`.
-4. Design for the **whole column**, not only the selected row. Column values
-   vary widely: names and descriptions can be multi-line or empty, prices range
-   from a few euros to thousands, and unit strings range from short
-   (a short per-area unit) to long (a per-pack wording with a decimal quantity). Price cells may also
-   contain inconsistent whitespace or separators; parse defensively and format
-   the display string without inventing values. Measure with the actual font
-   and check the longest values, or state the layout limits explicitly.
-5. Write the slide, read it back with `get_slide`, and confirm every member
+4. **Swap-proof the layout against the whole column**, not only the selected
+   row. Column values vary widely: names and descriptions can wrap over many
+   lines or be empty, prices range from a few euros to four-digit amounts, and
+   unit strings range from short to long. Price cells may also contain
+   inconsistent whitespace or separators; parse defensively and format the
+   display string without inventing values. Before writing, check:
+   - **Price frame vs. amount magnitudes.** Measure the widest formatted price
+     the column can produce at the chosen font size/weight (for example a
+     four-digit amount with `€` and two decimals) and size the frame for it,
+     or reduce the size / widen the frame while keeping it clear of the unit
+     and the panel curve. If the frame only fits small amounts, say so.
+   - **Line counts for copy.** Measure designation, description, total and unit
+     wrap at the outer width with the actual font; make sure the tallest
+     realistic case (2-3 lines) still fits inside the card/panel and keeps
+     clear of neighbouring blocks and curved edges. Prefer wrapping over
+     shrinking below legibility.
+   - **Empty or malformed cells.** Some rows may have empty fields or
+     unparseable price strings. Do not render `NaN` or blank artifacts; note
+     them as data-quality issues and validate only rows with usable values.
+5. **Verify before delivery.** Write the slide, read it back with `get_slide`,
+   and confirm: every member shares one `groupId`/`uid`; each `datasetCol`
+   matches the intended column; each inner `text` equals the source row value
+   (formatted price for `price`); `price.input` equals the numeric amount;
+   inner elements are centred on their frames, text uses `lineHeight: 1` with
+   height `lines x fontSize x 1.13`, and images keep a uniform scale. Render
+   the hydrated preview and check ink stays inside the card, panel and curved
+   edges. Report the layout limits (price digits, copy length, unit length)
+   in the delivery message so the user knows which rows will need adjustment.
    shares the group UUID, each `datasetCol` matches the intended column, and
    the values equal the source row.
 
