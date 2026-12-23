@@ -21,7 +21,8 @@ The endpoint is a Streamable HTTP MCP endpoint speaking JSON-RPC 2.0:
 Direct the user to the MCP key screen in the SAii composer:
 
 1. Give the key a recognizable name for this agent or machine.
-2. Choose the readable scope groups the agent needs.
+2. Choose the scope groups the agent needs (read and, only if the user wants
+   the agent to modify content, write groups).
 3. Choose the mandatory expiry (7, 30, or 90 days, or up to 1 year).
 4. Copy the high-entropy secret shown **once** (it starts with `saii_mcp_`).
 

@@ -3,6 +3,22 @@
 All notable changes to the public SAii skills are documented here. Versions
 follow the repository git tags.
 
+## [Unreleased]
+
+### Added
+
+- Write tools and extended scopes: playlist and slide create/update/delete and
+  reorder, data source and variable reads, media reads, and `POST /mcp/media`
+  upload.
+- Authoring reference for playlists, slides, scene documents, and user
+  variables.
+
+### Changed
+
+- Scope and safety guidance now covers read and write scopes, destructive
+  action confirmation, and owned-resource boundaries instead of the read-only
+  V1 boundary.
+
 ## [1.0.0] - 2026-12-16
 
 ### Added
