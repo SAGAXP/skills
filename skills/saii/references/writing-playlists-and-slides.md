@@ -491,7 +491,9 @@ follow the selected establishment.
   outer. No `group`/`productGroup`; `secondarySideBar: "variables"`.
 - Keep the current establishment's resolved value in the inner `text` (or inner
   `Img`) so local previews and un-hydrated renders are readable; SAii re-resolves
-  the variable when another establishment is selected.
+  the variable when another establishment is selected. Note: in SAii's editor,
+  an establishment-bound element is **hidden** while no establishment is
+  selected — see the fallback pattern below.
 - After `update_slide`, read back with `get_slide`: the variable bindings and
   value objects should round-trip unchanged.
 
@@ -519,6 +521,35 @@ follow the selected establishment.
 - Note the layout assumption: placeholder frames are sized for the current
   establishment snapshot. Test the longest realistic address, label and phone
   or keep wide fixed slots so a longer value wraps instead of colliding.
+
+**No-establishment state — keep a visible fallback (validated in the SAii
+editor).** SAii hides every element carrying an establishment-scope variable
+binding while no establishment is selected in its `Vue établissement` selector:
+the placeholder renders blank, not its stored inner value. If a support must
+look complete before anyone selects an establishment (player, preview, first
+open), do not ship variable-bound agency details alone. Use a z-ordered triple
+per field:
+
+1. a static fallback with the current establishment value — `Textbox` with
+   `editable: false` (or a static whitelisted logo `ImagePlaceholder`), no
+   variable binding;
+2. an opaque background `Rect` mask between fallback and placeholder, filled
+   with the flat local surface colour (e.g. cream), carrying a binding to the
+   **same** `est_*` variable on a harmless boolean property such as
+   `notSnappable` (`overriden: false`). Because it is establishment-scoped, it
+   is hidden until the variable resolves and covers the fallback when it shows;
+3. the real `est_*` placeholder above the mask.
+
+Keep the order `fallback < mask < placeholder` in `elements`, name the three
+layers consistently, and make each mask tightly cover only its own field (text
+ink plus antialias, or the full logo frame) on a plain background so it never
+hides a neighbouring element. Validate completeness, z-order, mask fill and
+binding snapshots. Without a selected establishment (or when resolution fails),
+mask and placeholder stay hidden and the fallback is visible; once selected,
+the mask covers the fallback and the placeholder shows the selected
+establishment's value. In local previews, render the normal state and also a
+no-establishment state with every `est_*`-bound element hidden
+(`data-est="1"` → `display: none`) to check both layouts.
 
 ### Dynamic product groups
 

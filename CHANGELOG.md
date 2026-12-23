@@ -54,6 +54,10 @@ follow the repository git tags.
   the resolved value objects from existing slides (not listed by
   `list_variables`), reject per-establishment custom variable UUIDs, and avoid
   hardcoded agency details or inline variable runs in dense footers.
+- Establishment-variable fallback: SAii hides `est_*`-bound elements while no
+  establishment is selected; the documented fallback → opaque mask bound to the
+  same `est_*` variable → placeholder triple keeps agency details visible in
+  that state, with z-order checks and dual-state previews.
 
 ### Changed
 
