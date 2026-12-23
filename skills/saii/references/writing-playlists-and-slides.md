@@ -493,7 +493,7 @@ follow the selected establishment.
   `Img`) so local previews and un-hydrated renders are readable; SAii re-resolves
   the variable when another establishment is selected. Note: in SAii's editor,
   an establishment-bound element is **hidden** while no establishment is
-  selected — see the fallback pattern below.
+  selected — see the note on existing back covers below.
 - After `update_slide`, read back with `get_slide`: the variable bindings and
   value objects should round-trip unchanged.
 
@@ -522,34 +522,28 @@ follow the selected establishment.
   establishment snapshot. Test the longest realistic address, label and phone
   or keep wide fixed slots so a longer value wraps instead of colliding.
 
-**No-establishment state — keep a visible fallback (validated in the SAii
-editor).** SAii hides every element carrying an establishment-scope variable
-binding while no establishment is selected in its `Vue établissement` selector:
-the placeholder renders blank, not its stored inner value. If a support must
-look complete before anyone selects an establishment (player, preview, first
-open), do not ship variable-bound agency details alone. Use a z-ordered triple
-per field:
+**No-establishment state — match the existing catalogue back covers.**
+SAii hides establishment-bound elements while no establishment is selected in
+its `Vue établissement` selector; that is normal. Do not add static fallback
+copies or opaque "mask" `Rect` elements bound to establishment variables: every
+visible agency text/logo must itself be a genuine `est_*` placeholder, and such
+layers can surface and cover the real repiquage while its placeholder is
+unresolved. Reuse the exact attributes and method of the account's latest
+catalogue back covers:
 
-1. a static fallback with the current establishment value — `Textbox` with
-   `editable: false` (or a static whitelisted logo `ImagePlaceholder`), no
-   variable binding;
-2. an opaque background `Rect` mask between fallback and placeholder, filled
-   with the flat local surface colour (e.g. cream), carrying a binding to the
-   **same** `est_*` variable on a harmless boolean property such as
-   `notSnappable` (`overriden: false`). Because it is establishment-scoped, it
-   is hidden until the variable resolves and covers the fallback when it shows;
-3. the real `est_*` placeholder above the mask.
+- text: generic outer name `TextboxPlaceholder placeholder`, `maxFontSize: 120`
+  (the common legacy value), inner `TextboxElement` (editable, lineHeight 1),
+  centred geometry, `userVariables: { variables: [{ value, property: "text",
+  overriden: false }], secondarySideBar: "variables" }`;
+- logo: generic outer name `ImagePlaceholder placeholder`, inner `ImgElement`,
+  natural dimensions, uniform `contain` scale, `property: "url"`, same
+  `variables` + `secondarySideBar` wrapper;
+- no static duplicate, no mask, no `group`/`productGroup` on these fields.
 
-Keep the order `fallback < mask < placeholder` in `elements`, name the three
-layers consistently, and make each mask tightly cover only its own field (text
-ink plus antialias, or the full logo frame) on a plain background so it never
-hides a neighbouring element. Validate completeness, z-order, mask fill and
-binding snapshots. Without a selected establishment (or when resolution fails),
-mask and placeholder stay hidden and the fallback is visible; once selected,
-the mask covers the fallback and the placeholder shows the selected
-establishment's value. In local previews, render the normal state and also a
-no-establishment state with every `est_*`-bound element hidden
-(`data-est="1"` → `display: none`) to check both layouts.
+To display the values, select the establishment in the editor's `Vue
+établissement` selector; with none selected the fields stay hidden, as on the
+existing back covers. Keep the hardcoded-agency guard and the expected `est_*`
+binding counts in validation.
 
 ### Dynamic product groups
 

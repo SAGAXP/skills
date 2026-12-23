@@ -156,9 +156,9 @@ Blockers before delivery:
 - redrawn or generated pictos/icons when an official brand-kit, media-library
   or legacy-slide asset exists (generate only when the user explicitly asks);
 - hardcoded agency/repiquage name, address, phone, email, hours or logo when an
-  establishment variable exists and fits the support (bind `est_*` variables
-  instead), or agency details that go blank when no establishment is selected
-  (keep the static-fallback → mask → placeholder triple);
+  establishment variable exists and fits the support (bind genuine `est_*`
+  placeholders instead; never replace them with static fallback copies or
+  opaque mask layers);
 - two themes mixed or out-of-theme hex;
 - text embedded in generated images;
 - leftover template placeholders;
