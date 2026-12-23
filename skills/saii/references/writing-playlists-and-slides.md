@@ -189,7 +189,7 @@ slide returned by `get_slide`. On recent slides:
   (`M,474.227,785.336,C,...`). Reuse the path string verbatim and size the
   shape with `scaleX`/`scaleY` (reused theme shapes often keep their original
   `width`/`height` and a scale around `0.36`) rather than rewriting coordinates.
-- Use descriptive `name` values ("Prix public", "Logo BigMat"): they become the
+- Use descriptive `name` values ("Prix public", "Logo enseigne"): they become the
   layer names in the composer.
 - Themed elements may carry `userVariables.variables` bindings to organisation
   variables (for example `colorsManager.fill` → "Couleur primaire"). Static
