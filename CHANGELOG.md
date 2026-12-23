@@ -49,6 +49,11 @@ follow the repository git tags.
 - Brand pictos and icons: check the media library and legacy account slides
   for official assets before drawing anything, reuse them as static
   `ImagePlaceholder` elements, and only generate pictos when the user asks.
+- Establishment variables: bind agency/repiquage details, address, phone,
+  hours and logo to computed `est_*` variables on variable placeholders, harvest
+  the resolved value objects from existing slides (not listed by
+  `list_variables`), reject per-establishment custom variable UUIDs, and avoid
+  hardcoded agency details or inline variable runs in dense footers.
 
 ### Changed
 

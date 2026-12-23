@@ -32,7 +32,11 @@ evidence:
      logos, pictos and icons, and the reference slides that use them. Official
      pictos are often embedded in legacy slides as PNG images rather than
      listed in the media library: record their upload URLs and natural sizes so
-     they can be reused as-is.
+     they can be reused as-is. Also harvest establishment-scope computed
+     variables from `get_slide` (co-branding label, name, address, phone,
+     hours, logo slots) — they are not listed by `list_variables` — so every
+     agency detail can be bound to the selected establishment instead of
+     hardcoded.
 5. Compare with any written brand book the user provides. Expect two legitimate
    layers (see below) and record the gaps: fonts, hex, grays, default formats.
 
@@ -151,6 +155,9 @@ Blockers before delivery:
 - unofficial / stretched / recoloured logo;
 - redrawn or generated pictos/icons when an official brand-kit, media-library
   or legacy-slide asset exists (generate only when the user explicitly asks);
+- hardcoded agency/repiquage name, address, phone, email, hours or logo when an
+  establishment variable exists and fits the support (bind `est_*` variables
+  instead);
 - two themes mixed or out-of-theme hex;
 - text embedded in generated images;
 - leftover template placeholders;

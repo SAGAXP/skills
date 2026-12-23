@@ -416,6 +416,110 @@ On an element, a binding lives in `element.userVariables.variables`:
   Do not rewrite them by hand unless the user explicitly asks; they are
   composer-owned structures.
 
+### Establishment variables (agency details, repiquage, logo)
+
+Any company detail that must change when the admin selects another
+establishment — co-branding label (repiquage), establishment name, address,
+phone, opening hours, and establishment logo — must be bound to
+establishment-scope computed variables, never hardcoded as static copy or a
+static logo. The same rule applies to flyers, catalogues and every support
+that prints agency details.
+
+**Computed keys observed in live slides.** They behave as generic,
+portable variables across establishments:
+
+| Key | Resolved content | Binding |
+| --- | --- | --- |
+| `est_cobranding` | co-branding / repiquage label | `TextboxPlaceholder` (`property: "text"`) |
+| `est_name` | full establishment name | `TextboxPlaceholder` (`text`) |
+| `est_address` | postal address | `TextboxPlaceholder` (`text`) |
+| `est_phone` | phone number | `TextboxPlaceholder` (`text`) |
+| `est_hours` | opening-hours sentence | `TextboxPlaceholder` (`text`) |
+| `est_images_0` … `est_images_3` | establishment image/logo slots | `ImagePlaceholder` (`property: "url"`) |
+
+`est_images_0` was the vertical colour logo in the audited account; confirm
+which slot holds the logo you need from a reference slide's resolved URL.
+Only use keys you have actually observed: no portable `est_email` or
+`est_website` key was present in that account, so do not fabricate one.
+
+**Where to get the exact value object.** These `est_*` keys are **not** returned
+by `list_variables` (which lists user/organisation variables), and
+`get_variable` for them can fail with `NOT_FOUND` (no context) or
+`ETAB_CONTEXT_FORBIDDEN` (establishment out of the key's scope). Instead,
+harvest the resolved variable object from an existing slide that already binds
+it: `get_slide` → find an element → copy its
+`userVariables.variables[0].value` verbatim (it includes `uuid`, `scope:
+"establishment"`, `value: { uuid, value }`, the current `establishment`
+snapshot, `multiple`, etc.). Do not reconstruct or trim this object, and do
+not publish scenes containing live establishment metadata in public repos.
+
+**Do not bind per-establishment custom variables.** An establishment can also
+own custom variables (for example a local `REPIQUAGE` or `HORAIRE` variable
+with a different UUID per establishment). Their UUIDs are not portable across
+establishments. Use the computed `est_*` keys above for anything that must
+follow the selected establishment.
+
+**Scene shape.** A standalone variable-bound placeholder has no `group` or
+`productGroup` (those are reserved for data-source product groups):
+
+```json
+{
+  "type": "TextboxPlaceholder",
+  "name": "Repiquage agence",
+  "userVariables": {
+    "variables": [
+      {
+        "value": { "uuid": "est_cobranding", "scope": "establishment", "value": { "uuid": "<estab-uuid>", "value": "<label>" }, "establishment": { } },
+        "property": "text",
+        "overriden": false
+      }
+    ],
+    "secondarySideBar": "variables"
+  }
+}
+```
+
+- Text: inner `Textbox` (`name: "TextboxElement"`, `editable: true`,
+  `lineHeight: 1`, centred on the outer frame, height = lines × fontSize × 1.13,
+  outer height = inner height + ~0.7), color and font from the theme, same
+  geometry as product placeholders.
+- Logo: `ImagePlaceholder` inside which the inner `Img` (`name: "ImgElement"`)
+  points to the absolute upload URL derived from the variable's
+  `value.url` (the variable stores `/uploads/...`; the inner element stores
+  `https://<host>/uploads/...`), uses the image's natural dimensions, uniform
+  `scaleX === scaleY`, centred on the frame, `objectFit: "contain"` on the
+  outer. No `group`/`productGroup`; `secondarySideBar: "variables"`.
+- Keep the current establishment's resolved value in the inner `text` (or inner
+  `Img`) so local previews and un-hydrated renders are readable; SAii re-resolves
+  the variable when another establishment is selected.
+- After `update_slide`, read back with `get_slide`: the variable bindings and
+  value objects should round-trip unchanged.
+
+**Layout rules validated on a flyer and a multi-page catalogue.**
+
+- One variable fills one placeholder: a lockup such as
+  `"<Brand> {repiquage}"` cannot be interpolated inside a single placeholder.
+  Place a static `<Brand>` master-brand `Textbox` followed by an
+  `est_cobranding` placeholder at the measured gap. Plain
+  `Textbox` lines use `line-height = fontSize` while placeholder line boxes use
+  `fontSize × 1.13`; shift the placeholder up by about
+  `0.065 × fontSize + 0.35` px so both baselines match in HTML previews.
+- Avoid inline variable runs inside dense legal/footer sentences. When a
+  footer must carry agency details, split it into fixed-slot rows with generous
+  widths (for example: master brand + `est_cobranding` left and legal mentions
+  right on row 1; `est_address` left and right-aligned `est_phone` on row 2).
+  If a row would be too tight, keep the agency details on the cover/back
+  cover/agency block and leave only static legal notices and the repiquage in
+  the product-page footer. State the tested lengths and wrapping limits.
+- Never embed a logo inside a static image when an `est_images_N` slot exists;
+  bind the logo placeholder and keep the official file untouched.
+- Add an automated guard: fail the build if any static `Textbox` contains the
+  agency/repiquage name, address, phone digits or other establishment details,
+  and count expected `est_*` bindings per page.
+- Note the layout assumption: placeholder frames are sized for the current
+  establishment snapshot. Test the longest realistic address, label and phone
+  or keep wide fixed slots so a longer value wraps instead of colliding.
+
 ### Dynamic product groups
 
 When a slide shows product data from a data source and the user wants to pick
@@ -516,7 +620,10 @@ the outer frame's centre rather than at its top-left corner:
    and its values.
 2. Decide which fields are product-driven (photo, name, designation, price,
    unit, total, description) and give them all the same group UUID; keep
-   campaign copy (dates, offer, legal mentions, agency, logo) static.
+   campaign copy (dates, offer, legal mentions) static. Agency details,
+   repiquage and the establishment logo use establishment variables (see
+   [Establishment variables](#establishment-variables-agency-details-repiquage-logo)),
+   outside the product group.
 3. Build the placeholders, then preview by hydrating the inner texts visually:
    wrap `TextboxPlaceholder` text at the outer width with `line-height =
    fontSize × 1.13` px inside a flex frame aligned by `verticalAlign`; render
