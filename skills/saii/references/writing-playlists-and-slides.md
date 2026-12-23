@@ -334,6 +334,10 @@ screenshot it with headless Chrome or Edge:
    - `Textbox`: `left`/`top`, `width`, `font-family`, `font-size`,
      `font-weight`, `line-height`, `color`, `text-align`, and
      `white-space: pre-wrap`.
+   - `TextboxPlaceholder`: a flex frame at the outer `left`/`top`/`width`/
+     `height` aligned by `verticalAlign`, wrapping the inner `element.text` at
+     the outer width with `line-height = inner.fontSize × 1.13` px (see
+     [Dynamic product groups](#dynamic-product-groups)).
    - `ImagePlaceholder`: an `<img>` filling the frame with
      `object-fit: contain|cover`, inside a clipped flex container aligned by
      `horizontalAlign`/`verticalAlign`.
@@ -400,16 +404,133 @@ On an element, a binding lives in `element.userVariables.variables`:
   UUID, type, scope, value and `multiple` fields intact).
 - `overriden` marks a variable overridden by a playlist-level data set.
 - Prefer binding variables to ordinary elements (`Textbox`, `Rect`) or to an
-  `ImagePlaceholder` created as described above. Other placeholder types
-  (`TextboxPlaceholder`, `*Placeholder` variants) depend on composer-side
-  hydration and should not be created by hand unless copied from an existing
-  slide.
+  `ImagePlaceholder` created as described above. Dynamic product fields use the
+  product-group placeholders documented in
+  [Dynamic product groups](#dynamic-product-groups); for other
+  `*Placeholder` variants (`VideoPlaceholder`, `QrPlaceholder`), copy the shape
+  from an existing slide.
 - `scene.userVariables` on the slide is optional; keep `{}` unless you know the
   exact contract for that slide.
 - Playlist-level variable data sets and overrides live in the playlist
   `metadatas` (`variablesDataSets`, `appliedVariablesDataSetUuid`).
   Do not rewrite them by hand unless the user explicitly asks; they are
   composer-owned structures.
+
+### Dynamic product groups
+
+When a slide shows product data from a data source and the user wants to pick
+another product in the composer (for example "swap the product in this flyer"),
+do not hard-code the product fields as static text and images. Put every
+product-driven field in **one dynamic product group** bound to the data source
+row, so changing the product updates all of them together. This was validated
+in production slides: a flyer whose title, name, photo, price, unit, total and
+description all belong to the same group.
+
+**Outer elements.** Members are placeholders (`TextboxPlaceholder`,
+`ImagePlaceholder`) whose `userVariables` carry both the group and the binding:
+
+```json
+{
+  "userVariables": {
+    "group": { "name": "Groupe dynamique", "groupId": "<group-uuid>" },
+    "productGroup": {
+      "uid": "<group-uuid>",
+      "type": "text",
+      "datasetId": "<data-source-uuid>",
+      "datasetCol": "<column-uuid>",
+      "datasetLineUuid": "<row-uuid>",
+      "description": "Product name"
+    }
+  }
+}
+```
+
+- `groupId` and `productGroup.uid` are the **same** group UUID on every member;
+  generate one per product block.
+- `productGroup.type` is `"text"` (text column), `"image"` (media column) or
+  `"price"` (price column).
+- `datasetId` is the data source UUID, `datasetCol` the field/column UUID and
+  `datasetLineUuid` the currently selected row UUID.
+- Fields that repeat a column (for example the product name in a title and in a
+  price card) keep their own element with the same `datasetCol`.
+- **Price** members use `type: "price"` on a `TextboxPlaceholder`, plus a
+  `price` object and `secondarySideBar`:
+
+```json
+{
+  "userVariables": {
+    "group": { "name": "Groupe dynamique", "groupId": "<group-uuid>" },
+    "price": {
+      "uuid": "<price-variable-uuid>",
+      "input": 12.5,
+      "decimal": 2,
+      "currency": "€",
+      "separator": ",",
+      "smallDecimals": false,
+      "strikeThrough": false,
+      "smallSeparator": false,
+      "currencyPosition": "middle"
+    },
+    "productGroup": {
+      "uid": "<group-uuid>",
+      "type": "price",
+      "datasetId": "<data-source-uuid>",
+      "datasetCol": "<price-column-uuid>",
+      "datasetLineUuid": "<row-uuid>",
+      "description": "Prix TTC"
+    },
+    "secondarySideBar": "price"
+  }
+}
+```
+
+  The inner text shows the formatted amount (`12€50`) and `editable` is
+  `false`. Keep the `price.uuid` and shape copied from a real price placeholder
+  in the account; do not invent the variable UUID.
+
+**Inner `element` geometry.** Observed placeholders keep the nested element at
+the outer frame's centre rather than at its top-left corner:
+
+- Text and price: inner `Textbox` (name `TextboxElement`), `left = outer.left +
+  outer.width / 2`, `top = outer.top + outer.height / 2`, `width =
+  outer.width`, `lineHeight: 1`, `scaleX = scaleY = 1`, and `height = lineCount
+  × fontSize × 1.13`. The outer `height` is the inner height plus a small
+  padding (about `0.7` in observed slides). Give the outer frame a width that
+  fits the chosen lines; wrapping is driven by the outer width.
+- Image: inner `Img` (name `ImgElement`) with the bitmap's **natural**
+  `width`/`height`, uniform `scaleX === scaleY` sized from the outer frame
+  (`max(frameW/natW, frameH/natH)` for `cover`, `min(...)` for `contain`), and
+  `left`/`top` at the frame centre. Keep the outer `objectFit` and alignment
+  fields (`verticalAlign`, `horizontalAlign`).
+- Leave the placeholders unlocked (no `lock`/`locked`) and keep their inner
+  textbox `editable: true` so the text stays editable; only the price inner
+  textbox is `editable: false`.
+- Copy live values from the selected row into the inner `text` (formatted
+  price for `price`, raw column text otherwise) so the un-hydrated preview
+  reads correctly until SAii resolves the row.
+
+**Steps.**
+
+1. `list_data_sources` → `get_data_source` to map field names to column UUIDs,
+   then `list_data_source_rows` for the chosen row (`uuid` = `datasetLineUuid`)
+   and its values.
+2. Decide which fields are product-driven (photo, name, designation, price,
+   unit, total, description) and give them all the same group UUID; keep
+   campaign copy (dates, offer, legal mentions, agency, logo) static.
+3. Build the placeholders, then preview by hydrating the inner texts visually:
+   wrap `TextboxPlaceholder` text at the outer width with `line-height =
+   fontSize × 1.13` px inside a flex frame aligned by `verticalAlign`; render
+   `ImagePlaceholder` with `object-fit`.
+4. Design for the **whole column**, not only the selected row. Column values
+   vary widely: names and descriptions can be multi-line or empty, prices range
+   from a few euros to thousands, and unit strings range from short
+   (a short per-area unit) to long (a per-pack wording with a decimal quantity). Price cells may also
+   contain inconsistent whitespace or separators; parse defensively and format
+   the display string without inventing values. Measure with the actual font
+   and check the longest values, or state the layout limits explicitly.
+5. Write the slide, read it back with `get_slide`, and confirm every member
+   shares the group UUID, each `datasetCol` matches the intended column, and
+   the values equal the source row.
 
 ## Reusing an existing theme or template
 

@@ -20,8 +20,8 @@ HTTPS `/mcp` endpoint: JSON-RPC 2.0 over Streamable HTTP.
   `insufficient_scope`, writes, and the media upload endpoint.
 - **Creating or editing playlists and slides:** read
   [`references/writing-playlists-and-slides.md`](references/writing-playlists-and-slides.md).
-  It covers the write tools, the scene document format, user variables, and
-  verification steps.
+  It covers the write tools, the scene document format, user variables,
+  dynamic product groups bound to a data-source row, and verification steps.
 - **Brand-consistent creations across supports:** read
   [`references/brand-profiles-and-intake.md`](references/brand-profiles-and-intake.md).
   It covers auditing existing playlists for brand tokens, the two-layer

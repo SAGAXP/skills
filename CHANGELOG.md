@@ -35,6 +35,12 @@ follow the repository git tags.
   `faithful` / `balanced` / `bold` creativity levels with fixed invariants and
   quality gates.
 
+- Dynamic product groups: binding product-driven text, image and price
+  placeholders to one data-source row through `userVariables.group` and
+  `userVariables.productGroup` (with `userVariables.price` and
+  `secondarySideBar` for prices), inner-element centring geometry, live-value
+  hydration for previews, and designing for column-wide value variability.
+
 ### Changed
 
 - Scope and safety guidance now covers read and write scopes, destructive
