@@ -25,6 +25,12 @@ follow the repository git tags.
 - Connection troubleshooting: use the exact `/mcp` URL with no query string
   (OpenCode remote MCP example with `codemode: false`), and never print
   resolved harness configuration or debug dumps that can expose the key.
+- Brand consistency and intake: auditing existing playlists for palette,
+  typography, canvas, logo and layout tokens; separating brand-core invariants
+  from campaign themes; canonical multi-support matrices; element mapping for
+  final vs template slides; grouped clarifying questions with defaults; and
+  `faithful` / `balanced` / `bold` creativity levels with fixed invariants and
+  quality gates.
 
 ### Changed
 
