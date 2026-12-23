@@ -155,6 +155,101 @@ Common fields:
 `Img` and `Video` reference media through their URL fields. Keep `id` unique
 within a slide, and keep `colorsManager.fill` in `#RRGGBBAA` form.
 
+### Images: prefer `ImagePlaceholder`
+
+For photos, logos, illustrations, and any image placed in a zone of the slide,
+**prefer `ImagePlaceholder` over a bare `Img`**. A bare `Img` stores the
+bitmap's own `width` and `height`, and the scene/player applies `scaleX` and
+`scaleY` on top of them. Changing `width` or `height` to resize an image
+desynchronises the bitmap from its scale: the image can shrink, overflow, or be
+cropped in the composer and in the player preview. Resizing an image means
+sizing its frame or using a uniform `scaleX`/`scaleY`, never rewriting
+`width`/`height`.
+
+An `ImagePlaceholder` separates the visible frame from the image:
+
+- **Outer element** (`type: "ImagePlaceholder"`): `left`, `top`, `width`,
+  `height` define the visible frame in scene pixels; `scaleX`/`scaleY` stay `1`.
+  `objectFit` is `"contain"` (default: whole image visible inside the frame,
+  never cropped) or `"cover"` (fills the frame and clips the overflow).
+  `horizontalAlign` (`left`/`center`/`right`) and `verticalAlign`
+  (`top`/`center`/`bottom`) position the image inside the frame; `panX`/`panY`
+  offset a `"cover"` crop and are clamped to the overflow.
+- **Inner `element`**: a regular `Img` with the file's **natural** `width` and
+  `height` (`scaleX`/`scaleY` = `1`), `url`, and the usual image managers. The
+  SDK rebuilds the inner image, resets it to natural dimensions, computes the
+  fit scale (`min(frameW/imgW, frameH/imgH)` for `contain`,
+  `max(...)` for `cover`), lays it out inside the clipped frame, and serializes
+  both levels back. Never put the display size in the inner `width`/`height`.
+
+```json
+{
+  "type": "ImagePlaceholder",
+  "id": "0b7a9c3e-4d5f-4a6b-8c9d-0e1f2a3b4c5d",
+  "name": "Product image",
+  "left": 1230,
+  "top": 316,
+  "width": 479,
+  "height": 565,
+  "scaleX": 1,
+  "scaleY": 1,
+  "opacity": 1,
+  "angle": 0,
+  "interactive": true,
+  "shouldBeOnPlayer": true,
+  "notSnappable": false,
+  "perPixelTargetFind": false,
+  "skewManager": { "skewX": 0, "skewY": 0 },
+  "flipManager": { "flipX": false, "flipY": false },
+  "animations": [],
+  "userVariables": {},
+  "verticalAlign": "center",
+  "horizontalAlign": "center",
+  "objectFit": "contain",
+  "panX": 0,
+  "panY": 0,
+  "element": {
+    "type": "Img",
+    "id": "a1b2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+    "name": "Product image",
+    "left": 0,
+    "top": 0,
+    "width": 678,
+    "height": 800,
+    "scaleX": 1,
+    "scaleY": 1,
+    "opacity": 1,
+    "angle": 0,
+    "interactive": true,
+    "shouldBeOnPlayer": true,
+    "notSnappable": false,
+    "perPixelTargetFind": false,
+    "strokeManager": {
+      "color": "#000000FF",
+      "width": 0,
+      "strokeDashArray": [],
+      "lineCap": "butt",
+      "lineJoin": "miter",
+      "strokeUniform": true
+    },
+    "colorsManager": { "fillRule": "nonzero" },
+    "skewManager": { "skewX": 0, "skewY": 0 },
+    "flipManager": { "flipX": false, "flipY": false },
+    "animations": [],
+    "userVariables": {},
+    "url": "/uploads/2026/12/product.png"
+  }
+}
+```
+
+In the example the frame is 479×565 while the bitmap is 678×800: with
+`objectFit: "contain"` the SDK shows the whole product image inside the frame
+without cropping. To make the image larger, grow the frame (or the outer
+scales uniformly) while keeping the frame's aspect ratio; do not edit the
+inner `width`/`height`. Use a bare `Img` only when copying an existing,
+already-valid element and a placeholder is not suitable; even then keep its
+natural `width`/`height` and adjust only `scaleX`/`scaleY` uniformly.
+
 ### User variables
 
 User variables let a composer or player substitute account, organisation,
@@ -190,9 +285,11 @@ On an element, a binding lives in `element.userVariables.variables`:
 - `value` is the variable object as returned by the variable tools (keep its
   UUID, type, scope, value and `multiple` fields intact).
 - `overriden` marks a variable overridden by a playlist-level data set.
-- Prefer binding variables to ordinary elements (`Textbox`, `Rect`, `Img`).
-  Placeholder types (`*Placeholder`) depend on composer-side hydration and
-  should not be created by hand unless copied from an existing slide.
+- Prefer binding variables to ordinary elements (`Textbox`, `Rect`) or to an
+  `ImagePlaceholder` created as described above. Other placeholder types
+  (`TextboxPlaceholder`, `*Placeholder` variants) depend on composer-side
+  hydration and should not be created by hand unless copied from an existing
+  slide.
 - `scene.userVariables` on the slide is optional; keep `{}` unless you know the
   exact contract for that slide.
 - Playlist-level variable data sets and overrides live in the playlist

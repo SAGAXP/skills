@@ -12,6 +12,9 @@ follow the repository git tags.
   upload.
 - Authoring reference for playlists, slides, scene documents, and user
   variables.
+- Image authoring rule: prefer `ImagePlaceholder` frames over bare `Img`
+  elements and resize images through the frame or uniform scales instead of
+  rewriting `width`/`height`.
 
 ### Changed
 
