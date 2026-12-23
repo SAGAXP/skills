@@ -549,8 +549,63 @@ the outer frame's centre rather than at its top-left corner:
    the hydrated preview and check ink stays inside the card, panel and curved
    edges. Report the layout limits (price digits, copy length, unit length)
    in the delivery message so the user knows which rows will need adjustment.
-   shares the group UUID, each `datasetCol` matches the intended column, and
-   the values equal the source row.
+
+#### Multi-product catalogue pages
+
+A catalogue page repeats the same card block several times, each showing a
+different product from the same data source. Keep every card independently
+swappable:
+
+- **One group per product card.** Six cards on a page use six distinct group
+  UUIDs, each bound to its own `datasetLineUuid`. Sharing one group UUID
+  between two cards would rewrite both cards from one swap. A featured hero
+  showing a product that already appears in a grid card needs its **own**
+  group pointing at the same row, so the hero can change without touching the
+  card. A cover photo driven by a row is a single-member group (`image` only).
+- **A full card group** typically holds the `image` placeholder (photo), the
+  `text` placeholders for designation, unit and unit price (the "total"
+  column: "soit … € TTC …"), and the `price` placeholder. Bind each `text`
+  placeholder to its own column UUID and keep the raw source string in the
+  inner text (including any `\n` line breaks in the designation or unit).
+- **One fresh `price.uuid` per price placeholder.** Price variables are
+  unique per element: generate a new UUID for every price card instead of
+  cloning one variable across a grid, and keep every element `id` unique too.
+- **Empty total cells are normal.** Many rows have no unit-price total; keep
+  the placeholder, give it one line of inner text (empty string), and reserve
+  one line in the layout so the card block stays aligned.
+- **Compute rows from measured wrapping, not fixed heights.** Measure the
+  designation at the card width with the real font and weight (most fit one
+  or two lines; allow three). Keep a fixed three-line zone and centre shorter
+  names vertically inside it (`y = zoneTop + (3 - lines) × lineHeight / 2`) so
+  prices share a baseline across the row. Do the same for the total (one or
+  two lines). If any row in the selection exceeds the allowed lines, pick a
+  smaller font or a different product instead of letting text overflow.
+- **Shrink the price for wide amounts** (for example four-digit totals plus
+  `€` and decimals) or keep the price frame sized for the widest formatted
+  amount in the selection; leave clear space before the unit text.
+- **Static placeholders are allowed.** The official logo can stay a plain
+  `ImagePlaceholder` with only `element` (no `group`/`productGroup`). When
+  validating groups, whitelist that static element explicitly instead of
+  requiring `userVariables` on every placeholder.
+- **Check photo crops for the card frame.** `ImagePlaceholder` cover frames
+  centre-crop the source image through the inner `Img` scale; wide mood shots
+  can lose the product when cropped to a short card banner. Preview each
+  candidate row with `object-fit: cover` at the final frame ratio before
+  committing the product selection, and drop rows whose crop is unreadable.
+- **Do not invent a strike-through price.** Some data sources carry a second
+  price-like column (for example a former price). Unless a stored placeholder
+  in the account already uses strike-through and the column is consistent and
+  clean, leave it out rather than computing a discount or adding a new field.
+- **Pictos as vector shapes.** Service icons can be built from palette-only
+  primitives: `Circle` for round badges (`radius`, `width = height = 2 ×
+  radius`, `colorsManager: { fill, fillRule: "nonzero", backgroundColor: "" }`,
+  `strokeManager.width: 0`, `perPixelTargetFind: true`, no rounded manager)
+  plus small `Rect` and `Path` shapes inside. Keep all fills in the theme
+  palette.
+- **Verify each page separately.** Validate element ids, palette-only fills,
+  bounds, per-card group shape (for example 1 image + 3 text + 1 price), and
+  that no two cards share a group UUID, then rasterize every page at 1x and
+  2x and inspect crops of the header, card grid and footer.
 
 ## Reusing an existing theme or template
 

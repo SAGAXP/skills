@@ -40,6 +40,11 @@ follow the repository git tags.
   `userVariables.productGroup` (with `userVariables.price` and
   `secondarySideBar` for prices), inner-element centring geometry, live-value
   hydration for previews, and designing for column-wide value variability.
+- Multi-product catalogue pages: one dynamic group per product card, a
+  distinct `price.uuid` per price placeholder, separate hero/cover groups on
+  the same row, measured line counts with a fixed card grid, logo placeholders
+  without a group, `Circle`-based vector pictos, crop checks before selecting
+  photos, and leaving inconsistent strike-through price columns out.
 
 ### Changed
 
