@@ -27,8 +27,9 @@ Direct the user to the MCP key screen in the SAii composer:
 4. Copy the high-entropy secret shown **once** (it starts with `saii_mcp_`).
 
 The secret is displayed only once. If the user shares it in chat or any other
-unprotected place, treat it as exposed: ask them to revoke or rotate it in the
-composer and create a new one.
+unprotected place — including a resolved harness configuration dump, a local
+debug endpoint such as `/api/config`, or a log — treat it as exposed: ask them
+to revoke or rotate it in the composer and create a new one.
 
 The user manages keys only in the SAii composer. There is no MCP tool or API
 route for creating, editing, rotating, or revoking keys, and the agent must not
@@ -59,6 +60,35 @@ message, a log, or a command line that gets saved in shell history. If the
 harness writes a local config file, point it at an environment variable or
 protected file instead of embedding the secret.
 
+**Use the exact `/mcp` URL, with no query string.** Some harnesses append
+transport parameters to MCP URLs; SAii answers `401` when the URL carries one.
+If connecting fails with `401` while the key is valid, check that the harness
+did not add a query parameter. For example, OpenCode's codemode appends
+`?codemode=...`; a working OpenCode remote MCP entry keeps the exact URL,
+disables OAuth and codemode, and reads the key from a protected file:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "saii": {
+        "type": "remote",
+        "url": "https://<your-saii-host>/mcp",
+        "oauth": false,
+        "protocol": "legacy",
+        "codemode": false,
+        "headers": {
+          "Authorization": "Bearer {file:~/.config/opencode/secrets/saii-mcp-key}"
+        }
+      }
+    }
+  }
+}
+```
+
+The `{file:...}` path is resolved by the harness at runtime; keep the file
+outside every repository and readable only by the user.
+
 ## 4. Verify the connection
 
 Use the MCP client, not hand-written REST calls:
@@ -68,11 +98,19 @@ Use the MCP client, not hand-written REST calls:
    and schemas with `requiredScopes` metadata.
 3. Only then tell the user the agent is connected.
 
+**Never print the harness's resolved configuration to check the header.**
+Local config endpoints (for example `/api/config`), environment dumps and
+verbose logs can expand `{file:...}` or environment references and expose the
+bearer key. Inspect only non-secret fields such as the URL and transport flags,
+and never echo the resolved `Authorization` header or the `saii_mcp_...`
+secret.
+
 If `initialize` fails:
 
 - **401 / authentication failure:** the key is missing, malformed, expired, or
-  revoked. Ask the user to check or rotate it in the composer and update the
-  vault entry. Do not retry with another route or include the key in output.
+  revoked — or the URL gained a query string (see section 3). Ask the user to
+  check or rotate the key in the composer and update the vault entry. Do not
+  retry with another route or include the key in output.
 - **Network/TLS failure:** verify the exact HTTPS `/mcp` URL with the user;
   there is no REST fallback.
 

@@ -34,6 +34,10 @@ HTTPS `/mcp` endpoint: JSON-RPC 2.0 over Streamable HTTP.
   prompt, repository, log, URL, or message.** The key is a bearer credential;
   it belongs only in the harness vault, an environment variable, or a protected
   file outside the repository.
+- **Never print resolved harness configuration or debug dumps.** Local config
+  endpoints (`/api/config`-style), environment dumps and verbose logs can
+  expand secret references and expose the bearer key. Show only non-secret
+  fields (URL, transport flags), never the resolved `Authorization` header.
 - **Talk only to the SAii MCP endpoint `/mcp`.** Send the key only in the
   `Authorization: Bearer` header. Do not call SAii REST routes with an MCP key
   (they reject it), and do not use a session cookie or a CSRF token.

@@ -78,6 +78,13 @@ because it carries binary content.
 - Success returns HTTP `201` with a media record including `uuid`, `name`,
   `url`, `mime`, `sizeBytes`, `tags`, `visible`, and timestamps. The `url` is a
   public path such as `/uploads/2026/12/<id>.png` that can be used in a slide.
+- The returned `url` is relative (`/uploads/...`) and public: a plain `GET`
+  without the `Authorization` header fetches the bytes, and that asset fetch
+  needs no MCP scope. Send the MCP key only to `/mcp` and `/mcp/media`. Media
+  library items and data-source media fields use the same relative paths,
+  while slide documents expect absolute URLs; resolve them against the host
+  used by existing scenes (see
+  [`writing-playlists-and-slides.md`](writing-playlists-and-slides.md#asset-urls-and-natural-dimensions)).
 - Errors are plain HTTP codes: `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`,
   `403 INSUFFICIENT_SCOPE`, `413 PAYLOAD_TOO_LARGE`, `429` rate limited with
   `Retry-After`.

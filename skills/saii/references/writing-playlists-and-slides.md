@@ -43,24 +43,39 @@ than retrying in a loop.
    - `create_playlist` with `{ name, type? }` for a new one. It creates a
      `playlist` (when `type` is omitted) with the default canvas and a seeded
      blank first slide named `Slide #1`. The response carries the new playlist
-     `uuid` but no slides array.
-3. Inspect slides with `list_playlist_slides` and read the full document of a
-   slide with `get_slide` before editing it.
-4. Create a slide with `create_slide`:
+     `uuid` but no slides array. The default canvas is 1920×1080 with a
+     `#F4F4F4` editor background.
+3. **Match the canvas before authoring.** A playlist created for another format
+   starts at the 1920×1080 default. Call `update_playlist` with the target
+   `width`/`height` (plus optional `tags`, `editorBgColor`) right away. Then
+   fetch the seeded slide with `list_playlist_slides` (first position `0`,
+   `visible: true`, `duration: 0`, `unit: "px"`, default name `Slide #1`) and
+   replace it through `update_slide` with a `name` and the full `scene`. The
+   seeded slide keeps the old canvas size until its scene is replaced.
+4. Inspect slides with `list_playlist_slides` and read the full document of a
+   slide with `get_slide` before editing it. `get_slide` wraps the document as
+   `slide.scene = { scene: { ...canvas metadata... }, elements: [...] }`.
+   `slide.scene.scene` holds only canvas metadata (`width`, `height`,
+   `bgColor`, `dpi`, guidelines); the paint list is `slide.scene.elements`.
+   When a tool takes `scene`, send the whole `{ scene, elements }` object, not
+   the inner metadata object.
+5. Create a slide with `create_slide`:
    `{ playlistUuid, name?, scene?, position? }`.
    - `scene` omitted produces a blank document sized from the playlist canvas.
-   - `position` omitted appends the slide at the end.
-5. Update with `update_slide`
+   - `position` omitted appends the slide at the end. The seeded first slide
+     sits at position `0`.
+6. Update with `update_slide`
    (`{ playlistUuid, slideUuid, name?, scene?, duration?, visible?, palette?, unit?, metadatas? }`).
    It is a strict partial update: an unknown slide returns `SLIDE_NOT_FOUND` and
    is never created. **When `scene` is sent, it replaces the whole scene
    document, it is not merged.** Always send the complete document you want.
-6. Reorder with `reorder_slides`
+7. Reorder with `reorder_slides`
    (`{ playlistUuid, slideUuids }`). The list must contain every existing slide
    UUID exactly once, in the new order.
-7. Verify the result with `get_slide` (and `list_playlist_slides` for order and
+8. Verify the result with `get_slide` (and `list_playlist_slides` for order and
    positions). If the key lacks `slides:read`, say so instead of claiming the
-   change was verified.
+   change was verified. See [Verify without a renderer](#verify-without-a-renderer)
+   for checking a layout before and after the write.
 
 ## Scene document
 
@@ -153,7 +168,33 @@ Common fields:
 
 `Rect` and other shapes use the same common fields plus their own options;
 `Img` and `Video` reference media through their URL fields. Keep `id` unique
-within a slide, and keep `colorsManager.fill` in `#RRGGBBAA` form.
+within a slide (including inner `element.id` values), and keep
+`colorsManager.fill` in `#RRGGBBAA` form.
+
+### Element shape fidelity
+
+Real slides carry more manager fields than the minimum shown above. A scene is
+stored as-is, so a missing field may only surface when the slide is opened in
+the composer. Copy the shape of an existing element of the same `type` from a
+slide returned by `get_slide`. On recent slides:
+
+- `Rect`, `Textbox`, `Path` and `ImagePlaceholder` all carry `animations: []`,
+  `skewManager: { skewX: 0, skewY: 0 }` and
+  `flipManager: { flipX: false, flipY: false }`.
+- `Rect` carries `roundedManager: { rx, ry }` (set both above `0` for pills and
+  rounded cards).
+- `Textbox` carries `partialStyles: []`, `superscriptRange: null` and
+  `editable: true`.
+- `Path` coordinates in `path` are comma-separated
+  (`M,474.227,785.336,C,...`). Reuse the path string verbatim and size the
+  shape with `scaleX`/`scaleY` (reused theme shapes often keep their original
+  `width`/`height` and a scale around `0.36`) rather than rewriting coordinates.
+- Use descriptive `name` values ("Prix public", "Logo BigMat"): they become the
+  layer names in the composer.
+- Themed elements may carry `userVariables.variables` bindings to organisation
+  variables (for example `colorsManager.fill` → "Couleur primaire"). Static
+  `#RRGGBBAA` fills work for standalone slides; only keep a binding if you want
+  the variable-driven value, and copy the exact variable object.
 
 ### Images: prefer `ImagePlaceholder`
 
@@ -250,6 +291,70 @@ inner `width`/`height`. Use a bare `Img` only when copying an existing,
 already-valid element and a placeholder is not suitable; even then keep its
 natural `width`/`height` and adjust only `scaleX`/`scaleY` uniformly.
 
+### Asset URLs and natural dimensions
+
+- Media library items (`list_media`, `get_media`) and data-source media values
+  return **relative** `/uploads/...` paths, while slide documents store
+  **absolute** URLs (for example `https://api.beta.saii.app/uploads/...`).
+  Before putting an asset in a scene, turn `/uploads/...` into the absolute form
+  used by the workspace: copy the host from an existing scene URL, or prefix
+  the API host serving your MCP endpoint. Existing scenes and tool results can
+  come from different environments; confirm a plain `GET` returns `200`.
+- Uploaded `/uploads/...` assets are public: fetch them with a plain GET and
+  **no** `Authorization` header. The MCP key is only ever sent to `/mcp`.
+- Tool metadata does not always report pixel dimensions. Download the asset and
+  read its natural width/height before building an `ImagePlaceholder`; the
+  inner `Img` `width`/`height` must be those natural dimensions. Existing
+  elements are also a reliable source of natural dimensions for recurring
+  logos.
+- Product photos are often JPEGs on a white background. Place them on a white
+  `Rect` card (with `roundedManager`) inside a slightly offset tinted card for
+  a shadow, so the bitmap background blends into the card.
+
+### Verify without a renderer
+
+The MCP server stores scenes as-is and has no preview or validation tool.
+Thumbnails of slides written through MCP are tiny white placeholder WebPs
+until the slide is rendered in the SAii composer; a blank thumbnail does **not**
+mean the write failed. Verify with `get_slide`:
+
+- `scene.width`/`scene.height` match the playlist canvas and `bgColor` is set;
+- `elements` has the expected count and type breakdown (`Rect`, `Textbox`,
+  `ImagePlaceholder`, `Path`);
+- the expected texts, prices and `url` values are present and no element `id`
+  is duplicated (check inner `element.id` too).
+
+For a visual check, build a local HTML facsimile from the scene JSON and
+screenshot it with headless Chrome or Edge:
+
+1. For each element, render an absolutely positioned `div` at
+   `left`/`top` with `width × height`:
+   - `Rect`: background from `colorsManager.fill` (first 7 chars) and
+     `border-radius: roundedManager.rx`.
+   - `Textbox`: `left`/`top`, `width`, `font-family`, `font-size`,
+     `font-weight`, `line-height`, `color`, `text-align`, and
+     `white-space: pre-wrap`.
+   - `ImagePlaceholder`: an `<img>` filling the frame with
+     `object-fit: contain|cover`, inside a clipped flex container aligned by
+     `horizontalAlign`/`verticalAlign`.
+   - `Path`: an inline `<svg>` positioned at `left`/`top` with
+     `width = width × scaleX`, `height = height × scaleY`, `viewBox="0 0 width
+     height"` and `preserveAspectRatio="none"`. Convert the comma-separated
+     `path` to spaces for SVG `d` and keep `fill-rule`.
+2. Load the same web font (for example the Google Fonts CSS for `Barlow
+   Condensed`) with `display=block`, wait for the fonts, then render.
+3. Screenshot at `--window-size=W,H --force-device-scale-factor=1` with
+   `--headless=new --disable-gpu --hide-scrollbars --user-data-dir=<temp>`.
+   Headless Chrome may add a scrollbar or offset the capture; crop the image
+   back to `W×H` or verify its dimensions.
+4. For tight headlines, measure candidate strings with canvas
+   `measureText()` after `document.fonts.load()` and pick font sizes whose
+   width plus padding fits the textbox.
+
+The local preview is an approximation: SAii's engine may wrap or space text
+slightly differently. Keep textboxes a little wider than the measured text and
+rounded-panel padding generous.
+
 ### User variables
 
 User variables let a composer or player substitute account, organisation,
@@ -296,6 +401,49 @@ On an element, a binding lives in `element.userVariables.variables`:
   `metadatas` (`variablesDataSets`, `appliedVariablesDataSetUuid`).
   Do not rewrite them by hand unless the user explicitly asks; they are
   composer-owned structures.
+
+## Reusing an existing theme or template
+
+When the user names an existing brand theme, campaign or format ("same theme
+as the summer flyer", "A4 poster like the others"), reuse what is already in
+the account instead of inventing a layout:
+
+1. Find reference playlists with `list_playlists` (`search`, `tags`, `type`).
+   Their `width`/`height` shows the canvas used for each format (for example
+   `794×1123` or `595.2756×841.8898` for A4 portrait).
+2. List their slides with `list_playlist_slides`, then read one or two model
+   scenes with `get_slide`. From the elements, extract the palette
+   (`#RRGGBBAA`), font families/weights, logo `ImagePlaceholder` frames with
+   their natural dimensions and URLs, and decorative `Path` shapes.
+3. Fetch the referenced `/uploads/...` assets (plain GET) to see them, and copy
+   the `Path` geometry and colors verbatim when reusing a theme shape.
+4. Rebuild only what changes (title, product, price, description) and keep the
+   theme's colors, fonts, logo placement and rounded-card language. Tag the new
+   playlist consistently so it can be found again.
+
+Data-source dates describe when the source was prepared, not today. If a
+campaign date in a data source or reference slide is already in the past, do
+not publish it on a new flyer; omit the date or ask the user for the new one,
+and keep evergreen mentions only.
+
+## Product data in data sources
+
+Product sheets and their photos often live in data sources, not in the media
+library. Searching `list_media` for a product name may return nothing while
+the product exists in a table.
+
+1. `list_data_sources` (optional `search`, `page`, `pageSize`) to find the
+   table, then `get_data_source` to read its ordered `fields[]` (`uuid`,
+   `name`, `kind`, `position`).
+2. `list_data_source_rows` (`sourceUuid`, `page`, `pageSize` up to 100, optional
+   `rowUuids`) returns `items[]` with `position`, `uuid` and `values` keyed by
+   **field UUID**, not field name. Map names to UUIDs first.
+3. Media fields hold relative `/uploads/...` paths (see
+   [Asset URLs and natural dimensions](#asset-urls-and-natural-dimensions)).
+   Text fields may contain encoding artifacts (`Â` before a non-breaking
+   space) or decimal price strings with a dot (`"249.00"`). Clean the text and
+   format the price for the design (`249€00`), but never invent a price or a
+   spec that is not in the fields; if a field is empty, leave it out.
 
 ## Media in slides
 

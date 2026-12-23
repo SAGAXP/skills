@@ -17,6 +17,14 @@ follow the repository git tags.
   rewriting `width`/`height`.
 - Language rule: after a copied "Tell your agent" install prompt, agents reply
   in the user's conversation language while skill files stay in English.
+- Authoring guidance from real slide builds: replacing the seeded slide after
+  resizing the canvas, the `get_slide` document wrapper, element shape
+  fidelity, reusing an existing theme or template, product data in data
+  sources, relative `/uploads/...` asset URLs and natural dimensions, and a
+  local HTML preview workflow when no renderer is available.
+- Connection troubleshooting: use the exact `/mcp` URL with no query string
+  (OpenCode remote MCP example with `codemode: false`), and never print
+  resolved harness configuration or debug dumps that can expose the key.
 
 ### Changed
 
