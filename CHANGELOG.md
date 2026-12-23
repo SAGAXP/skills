@@ -42,9 +42,13 @@ follow the repository git tags.
   hydration for previews, and designing for column-wide value variability.
 - Multi-product catalogue pages: one dynamic group per product card, a
   distinct `price.uuid` per price placeholder, separate hero/cover groups on
-  the same row, measured line counts with a fixed card grid, logo placeholders
-  without a group, `Circle`-based vector pictos, crop checks before selecting
-  photos, and leaving inconsistent strike-through price columns out.
+  the same row, measured line counts with a fixed card grid, logo and official
+  picto placeholders without a group, `Circle`-based vector pictos only as a
+  fallback, crop checks before selecting photos, and leaving inconsistent
+  strike-through price columns out.
+- Brand pictos and icons: check the media library and legacy account slides
+  for official assets before drawing anything, reuse them as static
+  `ImagePlaceholder` elements, and only generate pictos when the user asks.
 
 ### Changed
 

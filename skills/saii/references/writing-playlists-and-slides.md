@@ -596,12 +596,24 @@ swappable:
   price-like column (for example a former price). Unless a stored placeholder
   in the account already uses strike-through and the column is consistent and
   clean, leave it out rather than computing a discount or adding a new field.
-- **Pictos as vector shapes.** Service icons can be built from palette-only
-  primitives: `Circle` for round badges (`radius`, `width = height = 2 ×
+- **Pictos and icons: reuse brand sources first.** Before drawing any picto or
+  icon (service badges, feature icons, trust marks), look for the official
+  asset in the account: `list_media` (search names, tags and categories, and
+  page through larger libraries), existing slides of the same brand
+  (`list_playlist_slides` → `get_slide`; legacy catalogues often embed official
+  service pictos as `Img`/`ImagePlaceholder` PNGs, even when the media library
+  search does not return them), and any brand-kit files the user provides.
+  When an official asset exists, place it as a static `ImagePlaceholder`
+  (`objectFit: "contain"`, natural `width`/`height`, uniform scale, centred
+  inner `Img`, no `group`/`productGroup`) and whitelist it in the group
+  validator. Do not redraw it as vectors. Many official pictos already embed
+  their caption: drop the separate text label so it is not duplicated, and keep
+  the asset's own wording verbatim (including footnote marks). Only generate
+  vector pictos (palette `Circle` badges: `radius`, `width = height = 2 ×
   radius`, `colorsManager: { fill, fillRule: "nonzero", backgroundColor: "" }`,
-  `strokeManager.width: 0`, `perPixelTargetFind: true`, no rounded manager)
-  plus small `Rect` and `Path` shapes inside. Keep all fills in the theme
-  palette.
+  `strokeManager.width: 0`, `perPixelTargetFind: true`, no rounded manager,
+  plus small `Rect`/`Path` shapes inside) when no source exists **and** the
+  user asked for generated icons.
 - **Verify each page separately.** Validate element ids, palette-only fills,
   bounds, per-card group shape (for example 1 image + 3 text + 1 price), and
   that no two cards share a group UUID, then rasterize every page at 1x and

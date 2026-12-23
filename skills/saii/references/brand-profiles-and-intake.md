@@ -28,8 +28,11 @@ evidence:
    - canvas sizes: canonical value vs legacy variants and playlist/scene
      mismatches;
    - layout: element positions for headers, logo, title, hero, price, footer;
-   - assets: official logos (colour/white, horizontal/vertical) and campaign
-     logos, and the reference slides that use them.
+   - assets: official logos (colour/white, horizontal/vertical), campaign
+     logos, pictos and icons, and the reference slides that use them. Official
+     pictos are often embedded in legacy slides as PNG images rather than
+     listed in the media library: record their upload URLs and natural sizes so
+     they can be reused as-is.
 5. Compare with any written brand book the user provides. Expect two legitimate
    layers (see below) and record the gaps: fonts, hex, grays, default formats.
 
@@ -146,6 +149,8 @@ Blockers before delivery:
 - expired date shown;
 - price without unit or tax regime;
 - unofficial / stretched / recoloured logo;
+- redrawn or generated pictos/icons when an official brand-kit, media-library
+  or legacy-slide asset exists (generate only when the user explicitly asks);
 - two themes mixed or out-of-theme hex;
 - text embedded in generated images;
 - leftover template placeholders;
