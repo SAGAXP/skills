@@ -540,10 +540,11 @@ catalogue back covers:
   `variables` + `secondarySideBar` wrapper;
 - no static duplicate, no mask, no `group`/`productGroup` on these fields.
 
-To display the values, select the establishment in the editor's `Vue
+To display the values, select the establishment in the editor's top-bar `Vue
 établissement` selector; with none selected the fields stay hidden, as on the
-existing back covers. Keep the hardcoded-agency guard and the expected `est_*`
-binding counts in validation.
+existing back covers. Organization-scoped list variables (for example partner
+logos) resolve without an establishment selection. Keep the hardcoded-agency
+guard and the expected `est_*` binding counts in validation.
 
 ### Dynamic product groups
 
@@ -739,6 +740,25 @@ swappable:
   can lose the product when cropped to a short card banner. Preview each
   candidate row with `object-fit: cover` at the final frame ratio before
   committing the product selection, and drop rows whose crop is unreadable.
+- **Price badges: reuse the catalogue's shape component geometry.** Do not
+  invent an ad-hoc rounded rectangle. Copy the `Path` geometry of the price
+  badge shape used on existing catalogue pages (or the equivalent component
+  shape from the account), normalise its coordinates into
+  `0..width`/`0..height` (legacy paths may carry absolute coordinates), keep
+  its native `width`/`height` and scale it uniformly (`scaleX === scaleY`).
+  Keep legacy command types (prefer `M`/`C`/`L`/`Z` cubic paths; avoid relying
+  on quadratic `Q` curves if the account's shapes never use them). The badge
+  fill stays in the theme palette; price and unit placeholders sit inside it.
+- **Partner logo strip: list-variable image placeholders.** When the back cover
+  needs partner logos, reserve a full-width row (for example six slots) and
+  bind each `ImagePlaceholder` to the organization-scoped multi-value image
+  variable (for example `PARTENAIRES`). Copy the complete variable object
+  including its `value` array, set `property: "url"`, `overriden: false`, and
+  give each slot a distinct `listSelectorUuid` matching one value so the admin
+  can switch logos independently. Size each frame from the logo's natural
+  aspect ratio (`objectFit: "contain"`, uniform scale, centred). If some logos
+  have opaque white backgrounds, place the row on a white band/section to keep
+  it clean on a cream page.
 - **Do not invent a strike-through price.** Some data sources carry a second
   price-like column (for example a former price). Unless a stored placeholder
   in the account already uses strike-through and the column is consistent and

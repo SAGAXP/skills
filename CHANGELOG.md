@@ -64,6 +64,13 @@ follow the repository git tags.
   rounded space band, open product tiles with leaf price badges instead of
   bordered card grids, editorial back cover with official pictos and
   variable-driven agency block including hours).
+- Reusable catalogue shape components and partner list variables: price badges
+  reuse normalised legacy `Path` badge geometry (uniform scale, fill in theme
+  palette); back covers reserve a six-slot partner row bound to the
+  organization-scoped multi-value image variable with distinct
+  `listSelectorUuid` values, aspect-fit frames and a white band when logos have
+  opaque backgrounds; establishment placeholders resolve only after choosing
+  an establishment in the editor's top-bar `Vue établissement` selector.
 
 ### Changed
 
