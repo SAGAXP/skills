@@ -795,6 +795,10 @@ swappable:
   that no two cards share a group UUID, then rasterize every page at 1x and
   2x and inspect crops of the header, card grid and footer.
 
+### Palette-only variant of an existing document
+
+When the user asks for the same flyer/catalogue "in another theme (colours)", duplicate the approved scenes into a **new playlist** (never overwrite the validated one) and remap semantic colour roles only: canvas `bgColor`, slide/playlist editor background, `Rect`/`Path` fills, and text/inner-textbox colours. Keep every photo, official logo and picto, product group, variable binding, layout frame and text/copy unchanged unless asked. Map roles consistently (dark surface → title/band, light surface → page/badge, accent → subtitles/star, action → prices/kickers) and check WCAG contrast ≥ 4.5 for normal text before publishing. Verify the duplicated slides round-trip with `get_slide` and confirm no old theme hex remains in the new scenes.
+
 ## Reusing an existing theme or template
 
 When the user names an existing brand theme, campaign or format ("same theme

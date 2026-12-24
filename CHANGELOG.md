@@ -76,6 +76,8 @@ follow the repository git tags.
   `userVariables.group.layoutId = layout.groupId`, so resizing the frame
   auto-arranges the logos; stored frames match the layout result.
 
+- Palette-only variants: duplicate approved scenes into a new playlist, remap semantic colour roles (canvas, shapes, text, editor background) while preserving photos, official assets, dynamic groups, variable bindings and layout frames, and verify contrast plus round-trip.
+
 ### Changed
 
 - Scope and safety guidance now covers read and write scopes, destructive
