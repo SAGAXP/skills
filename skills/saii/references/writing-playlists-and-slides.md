@@ -688,6 +688,21 @@ A catalogue page repeats the same card block several times, each showing a
 different product from the same data source. Keep every card independently
 swappable:
 
+- **Start from the account's real catalogue art direction.** Before laying out
+  a new catalogue, inspect existing catalogue slides or flipbook pages
+  (`list_playlists` → `get_slide` / `list_playlist_slides`). Reuse their visual
+  grammar rather than inventing a new UI: cover = organic theme-colour shape
+  around a full-bleed photo, white date pill, large condensed title, offer
+  claim, stacked space/category bars and logo; interior = rounded theme-colour
+  space band, open product tiles on the light page (rectangular photo,
+  organic leaf-shaped price badge over the photo with price + unit, bold
+  condensed name and short details) without bordered app-style card grids;
+  back cover = editorial feature, thin rules, official grey service pictos,
+  variable-driven agency block (repiquage, address, phone, hours, logo) and a
+  contrasting offer band. Apply the active theme palette/type to that grammar
+  and keep agency details only where the theme catalogue puts them (usually
+  the back cover; variable-bound logo on the cover).
+
 - **One group per product card.** Six cards on a page use six distinct group
   UUIDs, each bound to its own `datasetLineUuid`. Sharing one group UUID
   between two cards would rewrite both cards from one swap. A featured hero

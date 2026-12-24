@@ -59,6 +59,11 @@ follow the repository git tags.
   on text, `variables` + `secondarySideBar: "variables"`; no static fallback
   copies or mask `Rect` layers, since agency fields stay hidden until an
   establishment is selected.
+- Catalogue art direction: inspect the account's existing catalogues first and
+  reuse their grammar (organic cover shape, date pill, stacked category bars,
+  rounded space band, open product tiles with leaf price badges instead of
+  bordered card grids, editorial back cover with official pictos and
+  variable-driven agency block including hours).
 
 ### Changed
 
