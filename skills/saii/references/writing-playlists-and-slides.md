@@ -752,7 +752,7 @@ swappable:
 - **Partner logo strip: list-variable image placeholders.** When the back cover
   needs partner logos, reserve a full-width row (for example six slots) and
   bind each `ImagePlaceholder` to the organization-scoped multi-value image
-  variable (for example `PARTENAIRES`). Copy the complete variable object
+  variable (for example a partner-logos list). Copy the complete variable object
   including its `value` array, set `property: "url"`, `overriden: false`, and
   give each slot a distinct `listSelectorUuid` matching one value so the admin
   can switch logos independently. Size each frame from the logo's natural
