@@ -71,6 +71,10 @@ follow the repository git tags.
   `listSelectorUuid` values, aspect-fit frames and a white band when logos have
   opaque backgrounds; establishment placeholders resolve only after choosing
   an establishment in the editor's top-bar `Vue établissement` selector.
+- Partner logo layout: the six partner placeholders sit inside a `Rect` layout
+  frame (`userVariables.layout` grid 6×1, `preserveRatio: true`) and carry
+  `userVariables.group.layoutId = layout.groupId`, so resizing the frame
+  auto-arranges the logos; stored frames match the layout result.
 
 ### Changed
 

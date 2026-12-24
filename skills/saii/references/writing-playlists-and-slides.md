@@ -758,7 +758,16 @@ swappable:
   can switch logos independently. Size each frame from the logo's natural
   aspect ratio (`objectFit: "contain"`, uniform scale, centred). If some logos
   have opaque white backgrounds, place the row on a white band/section to keep
-  it clean on a cream page.
+  it clean on a cream page. Put the six placeholders inside a **layout**
+  container so they reflow automatically: a `Rect` named `Layout` with
+  `userVariables.layout = { direction: "grid", columns: 6, rows: 1, gapX, gapY,
+  groupId, preserveRatio: true, sameHeight: false, verticalAlign: "middle",
+  horizontalAlign: "center" }`, `secondarySideBar: "layout"`, transparent fill,
+  `shouldBeOnPlayer: false`; each placeholder adds
+  `userVariables.group = { layoutId: groupId }` next to its variable binding.
+  Size the container to the intended strip (for example `x:34, y:856, w:726,
+  h:52`), then let the grid fit each logo uniformly inside its cell; the stored
+  frame sizes and positions are the layout result so reloads stay idempotent.
 - **Do not invent a strike-through price.** Some data sources carry a second
   price-like column (for example a former price). Unless a stored placeholder
   in the account already uses strike-through and the column is consistent and
