@@ -7,6 +7,23 @@ follow the repository git tags.
 
 ### Added
 
+- Interactive touch-screen playlists: element interactions (`goTo` targets are
+  slide UUIDs, mirrored in `goTo` and `interaction.target`, so jump buttons
+  need a two-pass publish after `create_slide`; `link` and `tooltip` shapes),
+  per-element hit-testing for buttons, `Qr` element structure and
+  decode-verification, `Browser` iframe limits (`X-Frame-Options`), slide
+  `duration` autoplay semantics (seconds below 1000, milliseconds at or above,
+  `0` waits; the last slide wraps to the first) and a kiosk publishing
+  checklist.
+- No-wrap text rule: SAii renders one line per explicit `\n` and never
+  word-wraps or shrinks `Textbox` / `TextboxPlaceholder` text; size every line
+  (including dynamic placeholder samples and column values) against the real
+  font file, and use `white-space: pre` in local facsimiles. Corrected earlier
+  wrapping advice in the dynamic product group section.
+- Public preview caveat: the preview page loads the catalogue fonts but its
+  page CSS applies Poppins to SVG `<text>`, so preview screenshots are not a
+  typography check; rely on `window.__SAII_PREVIEW_WARNINGS__` and a local
+  facsimile with the real fonts.
 - Font-resolution and render-verification learnings: SAii player/preview
   renderers resolve `fontFamily` through the font catalogue by name (an empty or
   file-less family entry yields `missing_font` and default-font fallback); check

@@ -69,6 +69,11 @@ than retrying in a loop.
    It is a strict partial update: an unknown slide returns `SLIDE_NOT_FOUND` and
    is never created. **When `scene` is sent, it replaces the whole scene
    document, it is not merged.** Always send the complete document you want.
+   `duration` is only settable here (not in `create_slide`): `0` keeps the slide
+   on screen, a value in seconds (below 1000) or in milliseconds auto-advances
+   it. Interactive `goTo` targets must be slide UUIDs, so publish jump buttons
+   in a second pass after slide creation (see
+   [Interactive playlists](#interactive-playlists-taps-links-qr-codes-and-timed-slides)).
 7. Reorder with `reorder_slides`
    (`{ playlistUuid, slideUuids }`). The list must contain every existing slide
    UUID exactly once, in the new order.
@@ -333,10 +338,12 @@ screenshot it with headless Chrome or Edge:
      `border-radius: roundedManager.rx`.
    - `Textbox`: `left`/`top`, `width`, `font-family`, `font-size`,
      `font-weight`, `line-height`, `color`, `text-align`, and
-     `white-space: pre-wrap`.
+     `white-space: pre` (same no-wrap behaviour as the SAii renderer; see
+     [Text does not word-wrap](#text-does-not-word-wrap)).
    - `TextboxPlaceholder`: a flex frame at the outer `left`/`top`/`width`/
-     `height` aligned by `verticalAlign`, wrapping the inner `element.text` at
-     the outer width with `line-height = inner.fontSize × 1.13` px (see
+     `height` aligned by `verticalAlign`, holding the inner `element.text` on
+     one line per `\n` with `line-height = inner.fontSize × 1.13` px and
+     `white-space: pre` (no wrapping or shrinking; see
      [Dynamic product groups](#dynamic-product-groups)).
    - `ImagePlaceholder`: an `<img>` filling the frame with
      `object-fit: contain|cover`, inside a clipped flex container aligned by
@@ -361,12 +368,37 @@ screenshot it with headless Chrome or Edge:
    794 px-wide canvas, or the same proportion at other sizes). A textbox
    rectangle and `measureText()` advance width can look safe while final glyphs
    overhang into the photo because of side bearings, accent overhang, or engine
-   font-width differences. Adjust the font size or wrapping, or scale the panel
-   uniformly, before writing the slide.
+   font-width differences. Adjust the font size or add explicit line breaks,
+   or scale the panel uniformly, before writing the slide.
 
-The local preview is an approximation: SAii's engine may wrap or space text
-slightly differently. Keep textboxes a little wider than the measured text and
-rounded-panel padding generous.
+The local preview is an approximation: SAii's engine may space text slightly
+differently. Keep textboxes wider than the measured text (at least 5 % slack)
+and rounded-panel padding generous. Never use `white-space: pre-wrap` in a
+faithful facsimile: it hides overflows that SAii will show.
+
+#### Text does not word-wrap
+
+SAii renders a `Textbox` (and the inner `Textbox` of a `TextboxPlaceholder`) as
+one line per explicit `\n`. It does **not** word-wrap at the textbox `width`,
+and neither the composer nor the preview shrinks the font to fit. A long
+single-line string overflows its box: it runs past the card, collides with the
+next element, or is clipped at the canvas edge, even though the same string
+would have wrapped in a browser page. In the composer and preview, the sample
+text of a dynamic placeholder is painted as stored, so a long bound value (for
+example a product designation taken from a data-source column) must already fit
+at the chosen `fontSize`.
+
+- Measure every line with the real font file (`PIL.ImageFont`, `fontkit`, or
+  canvas `measureText` after `document.fonts.load`) and keep
+  `left + lineWidth` inside the canvas safe margins and inside its card, pill
+  or button.
+- Shrink the `fontSize` or insert explicit `\n` breaks in static copy. For a
+  dynamic placeholder sample, pick a `fontSize` where the longest expected value
+  fits on one line (data-source values rarely contain line breaks) and keep a
+  little slack for longer values; do not rely on `maxFontSize` or on a stored
+  `\n` surviving runtime substitution.
+- A `TextboxPlaceholder` with a narrow frame and a large `fontSize` is the usual
+  cause of a headline sliding under a price badge or off the canvas.
 
 ### Font resolution in SAii renders
 
@@ -389,12 +421,107 @@ public/player path separately.
   in a headless browser, call `window.loadPreview(sceneDocument)` with the scene
   JSON, then read `window.__SAII_PREVIEW_WARNINGS__` (`missing_font`,
   `missing_media`, `empty_placeholder`). A clean font check has no
-  `missing_font` entries. The preview page's own page CSS may override the SVG
-  `font-family` (so its screenshot can differ); trust the warning list and the
-  loaded `document.fonts` faces instead.
+  `missing_font` entries. The preview page's own page CSS applies `Poppins` to
+  the SVG `<text>` elements even when the catalogue font files did load
+  (`document.fonts` lists the Barlow Condensed single-style faces as `loaded`
+  while `getComputedStyle(text).fontFamily` returns `Poppins`). Treat preview
+  screenshots as a layout/asset check only, never as a typography check: Poppins
+  is about a third wider than a condensed face, so text that fits in SAii can
+  look clipped or colliding there. Measure and judge text with the local
+  facsimile built from the stored scenes and the actual font files.
+- A preview rendered at a viewport wider than the canvas (for example 1200 px
+  for a 1080 px slide) pads the canvas on the left; measure positions relative
+  to the canvas origin, not the screenshot origin.
 - Slide thumbnails are generated separately and may not refresh after an MCP
   `update_slide`; re-open or re-save the playlist in the editor to regenerate
   them before judging the result in thumbnail or player views.
+
+### Interactive playlists: taps, links, QR codes and timed slides
+
+Touch-screen menus and kiosks are ordinary scene documents plus element
+interactions, `Qr` elements and per-slide `duration`.
+
+**Element interactions.** An element can carry:
+
+- a link: `"interaction": { "type": "link", "url": "https://…" }`;
+- a slide jump: `"interaction": { "type": "goTo", "target": "<slide uuid>" }`
+  together with the mirrored shorthand `"goTo": "<slide uuid>"`;
+- a tooltip: `"interaction": { "type": "tooltip", "content": "…" }`.
+
+The player dispatches on `interaction` first and falls back to `goTo`, so keep
+both fields on a jump target and set them to the same slide UUID. Hit-testing is
+per element: bind the interaction to **every** element that makes up a button
+(panel shape, label, pictogram, chevron) and keep purely decorative shapes
+either below the button or non-interactive, otherwise the top shape swallows
+the tap. The composer's interaction panel derives the selected target slide
+from `element.goTo` by matching a slide UUID.
+
+**`goTo` targets are slide UUIDs, not slide names.** `create_slide` assigns the
+UUID, so interactive slides need a two-pass publish:
+
+1. Create or update every slide with the jump interactions stripped (link
+   interactions can stay) — never send placeholder targets, the stored schema
+   expects a slide UUID and the player silently drops unknown targets.
+2. Read `list_playlist_slides` and map each slide name to its `uuid` (keep
+   slide names unique while publishing).
+3. `update_slide` each scene again with `goTo` and
+   `interaction: { type: "goTo", target: "<uuid>" }` resolved.
+4. `get_slide` every slide and assert that each `goTo` and `interaction.target`
+   is a UUID of the same playlist and that both fields agree. A missing
+   `target` or `goTo` on a labelled text element makes the whole button dead
+   even when sibling shapes respond.
+
+**Links open outside the scene.** `link` interactions are forwarded by the host
+player (system browser, webview, or ignored depending on the player); state the
+target URL in the page copy and on the QR code as well. An embedded `Browser`
+element is an iframe: sites sending `X-Frame-Options: SAMEORIGIN` or a
+restrictive CSP (most corporate sites) refuse to load. For a "visit our
+website" page, prefer a screenshot of the site as an image, an explicit link
+button and a QR code.
+
+**QR codes.** Use a `Qr` element, for example:
+
+```json
+{
+  "type": "Qr", "name": "QR code website", "ecl": "L",
+  "url": "https://www.example.com", "left": 320, "top": 782,
+  "width": 440, "height": 440, "scaleX": 1, "scaleY": 1,
+  "colorsManager": { "fill": "#042C7DFF", "fillRule": "nonzero" },
+  "userVariables": { "secondarySideBar": "qrcode" }
+}
+```
+
+The renderer generates the pattern from `url` (no image upload needed). Keep
+`width = height`, place it on a white or light card with a quiet zone, use a
+dark fill with good contrast and pick `ecl` (`L`/`M`/`Q`/`H`) according to the
+URL length. Verify by screenshotting an actual render (SAii preview or local
+facsimile) and decoding the QR with a reader: the decoded string must equal
+`url` exactly. Longer URLs make denser patterns: decode the actual render at the
+planned display size to confirm it still scans comfortably.
+
+**Timed slides (autoplay).** Slide `duration` is set through `update_slide`
+(`create_slide` has no duration argument). The web player treats values below
+`1000` as seconds and values of `1000` and above as milliseconds; `0` or absent
+means the slide waits indefinitely for a tap. With a non-zero duration the
+player starts the slide sequence, waits `duration` minus entrance/exit
+animations, then advances. Advancing past the last slide wraps to the first
+slide of the playlist, and a `goTo` jump works in both directions. A
+touch-screen kiosk is usually laid out as: index and menu pages with
+`duration: 0` first, then the timed slideshow slides at the end (each with a
+back-to-index button), so the slideshow loops back to the index on its own.
+
+**Publishing checklist for interactive playlists.**
+
+- `update_playlist` sets the touch-screen canvas (for example 1080×1920), tags
+  and background before writing scenes.
+- `get_slide` confirms `duration` on every slide (`0` for menu pages, the
+  intended seconds for slideshow slides).
+- Every element of every button carries the same jump target, and each target
+  UUID resolves to the intended slide name from `list_playlist_slides`.
+- QR codes are decoded from an actual render.
+- `window.loadPreview(scene)` on the stored scenes reports no `missing_font`
+  or `missing_media`. Typography and overflow checks use the local facsimile
+  with the actual font files (the preview page forces Poppins on SVG text).
 
 ### User variables
 
@@ -653,8 +780,11 @@ the outer frame's centre rather than at its top-left corner:
   outer.width / 2`, `top = outer.top + outer.height / 2`, `width =
   outer.width`, `lineHeight: 1`, `scaleX = scaleY = 1`, and `height = lineCount
   × fontSize × 1.13`. The outer `height` is the inner height plus a small
-  padding (about `0.7` in observed slides). Give the outer frame a width that
-  fits the chosen lines; wrapping is driven by the outer width.
+  padding (about `0.7` in observed slides). The inner text uses one line per
+  explicit `\n` in the value; SAii neither word-wraps at the outer width nor
+  shrinks the font at runtime. Size the outer frame and `fontSize` so the
+  longest expected single-line value fits (see
+  [Text does not word-wrap](#text-does-not-word-wrap)).
 - Image: inner `Img` (name `ImgElement`) with the bitmap's **natural**
   `width`/`height`, uniform `scaleX === scaleY` sized from the outer frame
   (`max(frameW/natW, frameH/natH)` for `cover`, `min(...)` for `contain`), and
@@ -679,12 +809,16 @@ the outer frame's centre rather than at its top-left corner:
    [Establishment variables](#establishment-variables-agency-details-repiquage-logo)),
    outside the product group.
 3. Build the placeholders, then preview by hydrating the inner texts visually:
-   wrap `TextboxPlaceholder` text at the outer width with `line-height =
-   fontSize × 1.13` px inside a flex frame aligned by `verticalAlign`; render
-   `ImagePlaceholder` with `object-fit`.
+   render `TextboxPlaceholder` inner text with `white-space: pre` (no
+   wrapping) and `line-height = fontSize × 1.13` px inside a flex frame aligned
+   by `verticalAlign`; render `ImagePlaceholder` with `object-fit`. The sample
+   text stored in the inner `Textbox` must already fit at its `fontSize`: the
+   composer and preview paint it as stored, and in the player a single-line
+   data-source value stays on one line.
 4. **Swap-proof the layout against the whole column**, not only the selected
-   row. Column values vary widely: names and descriptions can wrap over many
-   lines or be empty, prices range from a few euros to four-digit amounts, and
+   row. Column values vary widely: names and descriptions can be long or short
+   single-line strings (a few carry an explicit `\n`) or be empty, prices range
+   from a few euros to four-digit amounts, and
    unit strings range from short to long. Price cells may also contain
    inconsistent whitespace or separators; parse defensively and format the
    display string without inventing values. Before writing, check:
@@ -693,11 +827,16 @@ the outer frame's centre rather than at its top-left corner:
      four-digit amount with `€` and two decimals) and size the frame for it,
      or reduce the size / widen the frame while keeping it clear of the unit
      and the panel curve. If the frame only fits small amounts, say so.
-   - **Line counts for copy.** Measure designation, description, total and unit
-     wrap at the outer width with the actual font; make sure the tallest
-     realistic case (2-3 lines) still fits inside the card/panel and keeps
-     clear of neighbouring blocks and curved edges. Prefer wrapping over
-     shrinking below legibility.
+   - **Line lengths for copy.** Data-source values are plain single-line
+     strings unless the value itself contains `\n` (some "total" columns store
+     an intentional line break). SAii does not word-wrap a placeholder at its
+     frame width, so measure the longest realistic value of each column at the
+     chosen font size and make it fit the frame on one line (in the observed
+     catalogue, a 31-character product designation fits a 352 px frame at
+     20 px in a condensed black face; the same string at 92 px needs a 952 px
+     frame shrunk to about 70 px). Reduce the `fontSize` or widen the frame
+     rather than relying on runtime wrapping, keep calm of neighbouring blocks,
+     and check the stored sample text line by line in the local facsimile.
    - **Empty or malformed cells.** Some rows may have empty fields or
      unparseable price strings. Do not render `NaN` or blank artifacts; note
      them as data-quality issues and validate only rows with usable values.
