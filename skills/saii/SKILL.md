@@ -22,7 +22,8 @@ HTTPS `/mcp` endpoint: JSON-RPC 2.0 over Streamable HTTP.
   [`references/writing-playlists-and-slides.md`](references/writing-playlists-and-slides.md).
   It covers the write tools, the scene document format, user variables,
   dynamic product groups bound to a data-source row (single product or a
-  multi-card catalogue page), and verification steps.
+  multi-card catalogue page), and verification steps including font and
+  variable-media checks with SAii's public preview.
 - **Brand-consistent creations across supports:** read
   [`references/brand-profiles-and-intake.md`](references/brand-profiles-and-intake.md).
   It covers auditing existing playlists for brand tokens, the two-layer

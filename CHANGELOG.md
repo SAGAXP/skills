@@ -7,6 +7,17 @@ follow the repository git tags.
 
 ### Added
 
+- Font-resolution and render-verification learnings: SAii player/preview
+  renderers resolve `fontFamily` through the font catalogue by name (an empty or
+  file-less family entry yields `missing_font` and default-font fallback); check
+  `/api/saii-fonts/name/<family>` and SAii's public preview
+  (`window.loadPreview(scene)` → `window.__SAII_PREVIEW_WARNINGS__`) for
+  `missing_font` / `missing_media`; prefer single-style font names whose entry
+  has a `file.url`; re-open the playlist to regenerate stale thumbnails.
+- List-variable media check: image variable values pointing to `/uploads/...`
+  files missing on the current `MEDIA_URL` host break hydrated placeholders;
+  verify each value URL, switch `listSelectorUuid` items to resolving files and
+  recompute layout frames from the new natural aspect ratios.
 - Write tools and extended scopes: playlist and slide create/update/delete and
   reorder, data source and variable reads, media reads, and `POST /mcp/media`
   upload.

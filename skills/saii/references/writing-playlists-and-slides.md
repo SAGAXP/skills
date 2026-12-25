@@ -368,6 +368,34 @@ The local preview is an approximation: SAii's engine may wrap or space text
 slightly differently. Keep textboxes a little wider than the measured text and
 rounded-panel padding generous.
 
+### Font resolution in SAii renders
+
+A scene can look right in a local HTML preview while SAii's player or
+server-side preview falls back to a default font. Those renderers resolve each
+`fontFamily` through the font catalogue by name; when the catalogue entry for a
+family carries no file URL or variants (for example a family entry created
+without files), the renderer reports `missing_font` and paints with the browser
+fallback, which breaks condensed layouts and makes text overlap. The editor may
+still load the same family from the organisation's font library, so check the
+public/player path separately.
+
+- Look up the exact family: `GET https://<api-host>/api/saii-fonts/name/<encodeURIComponent(family)>`
+  returns `{ name, file, variants, is_variable }`. Prefer names whose entry has a
+  `file.url`; single-style legacy names (`… Black`, `… Bold`, `… SemiBold`,
+  `… Medium`, `… Light`) often resolve when the multi-weight family entry has no
+  file. Keep the intended `fontWeight` on the textbox and use one valid name per
+  weight.
+- Verify with SAii's public preview renderer: open `https://dev.saii.app/preview`
+  in a headless browser, call `window.loadPreview(sceneDocument)` with the scene
+  JSON, then read `window.__SAII_PREVIEW_WARNINGS__` (`missing_font`,
+  `missing_media`, `empty_placeholder`). A clean font check has no
+  `missing_font` entries. The preview page's own page CSS may override the SVG
+  `font-family` (so its screenshot can differ); trust the warning list and the
+  loaded `document.fonts` faces instead.
+- Slide thumbnails are generated separately and may not refresh after an MCP
+  `update_slide`; re-open or re-save the playlist in the editor to regenerate
+  them before judging the result in thumbnail or player views.
+
 ### User variables
 
 User variables let a composer or player substitute account, organisation,
@@ -768,6 +796,19 @@ swappable:
   Size the container to the intended strip (for example `x:34, y:856, w:726,
   h:52`), then let the grid fit each logo uniformly inside its cell; the stored
   frame sizes and positions are the layout result so reloads stay idempotent.
+- **Check list-variable files on the target API host.** A multi-value image
+  variable keeps relative `/uploads/...` paths; values uploaded on another
+  environment can return 404 from the current `MEDIA_URL`, so hydrated
+  placeholders show broken images while stored absolute URLs in a snapshot
+  preview still work. Fetch every candidate value URL before selecting
+  `listSelectorUuid`s; when some items are missing, select other items of the
+  same variable whose files resolve and recompute each placeholder's frame and
+  inner `Img` scale from the new natural aspect ratios (a single cell width for
+  six slots in a 726 px container with `gapX: 12` is 111 px). Update the
+  placeholder's stored `element.url` to the absolute current-host URL as well so
+  un-hydrated snapshots render. A playlist-level value-set override replaces the
+  whole variable with one value and paints the same image in every placeholder
+  bound to a multi-value variable, so it is not a per-slot fallback.
 - **Do not invent a strike-through price.** Some data sources carry a second
   price-like column (for example a former price). Unless a stored placeholder
   in the account already uses strike-through and the column is consistent and
