@@ -78,6 +78,8 @@ follow the repository git tags.
 
 - Palette-only variants: duplicate approved scenes into a new playlist, remap semantic colour roles (canvas, shapes, text, editor background) while preserving photos, official assets, dynamic groups, variable bindings and layout frames, and verify contrast plus round-trip.
 
+- Four-page flipbook delivery: self-contained HTML flipbook embedding rasterized pages with inline page-flip library (cover/spread/back, mobile single-page mode, keyboard/deep-link), plus 4-page A4 PDF ready for hosted flipbook import.
+
 ### Changed
 
 - Scope and safety guidance now covers read and write scopes, destructive

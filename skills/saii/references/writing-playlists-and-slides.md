@@ -790,6 +790,16 @@ swappable:
   `strokeManager.width: 0`, `perPixelTargetFind: true`, no rounded manager,
   plus small `Rect`/`Path` shapes inside) when no source exists **and** the
   user asked for generated icons.
+- **Interactive 4-page flipbook deliverable.** A 4-page leaflet flips as
+  cover (page 1) → spread (pages 2–3) → back cover (page 4). A self-contained
+  HTML flipbook can embed the rasterized pages as data URIs and inline the
+  `page-flip` browser library: configure `showCover: true`, hard densities for
+  cover/back, `usePortrait: true` for mobile, prev/next buttons, keyboard
+  arrows and an optional `#page=N` deep link applied after the `init` event.
+  For SAii's hosted flipbook generator (no MCP tool exposes it), export the
+  same four pages as an A4 PDF (one page per slide, no margins/headers) and
+  import it through the flipbook/library UI. Validate the final HTML in a real
+  browser at desktop and mobile widths.
 - **Verify each page separately.** Validate element ids, palette-only fills,
   bounds, per-card group shape (for example 1 image + 3 text + 1 price), and
   that no two cards share a group UUID, then rasterize every page at 1x and
